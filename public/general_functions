@@ -9,28 +9,6 @@ function parseArguments {
     echo $args
 }
 
-function dcexec {
-  args=$(parseArguments "$@")
-  echo $args;
-  docker-compose exec -T --user laradock workspace $args
-}
-
-function dcRequire {
-  args=$(parseArguments "$@")
-  dcexec composer require $args
-}
-
-function dartisan {
-  base="php artisan"
-  args=$(parseArguments "$@")
-  docker-compose exec -T --user laradock workspace $base $args
-}
-
-function behat {
-  args=$(parseArguments "$@")
-  ./vendor/bin/behat $args --no-snippets
-}
-
 function gg {
   cd $projectPath
   if [ $# -ne 0 ]
@@ -67,15 +45,8 @@ function sourceBash {
   source ~/.profile
 }
 
-function metrics {
-  phpmetrics --report-html=phpmetricsreport $*
-}
-
 function pubKey {
     cat ~/.ssh/id_rsa.pub | pbcopy
     echo "Copied public key to clipboard"
 }
 
-function addAlias {
-   echo "alias $1=\"$2\"" >> $BASH_DIR/aliases
-}

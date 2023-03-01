@@ -1,16 +1,11 @@
 #!/usr/bin/env bash 
 alias ae="cd $projectPath/ae"
 alias dl="cd $projectPath/data-layer"
-alias devStart="./dev start"
 alias toRepo="cd $projectPath"
 alias toProj="cd ~/projects"
 alias jenk_files="git ls-files -- '*.jenkinsfile' | xargs -n1 basename | awk -F. '{print $1}' | sort"
-alias gws="./gradlew setup"
-alias redo="./dev restart webapp"
 alias toad="/Users/blaise.dufrain/repo/tech-tools/toad-tracker/toad"
 alias darn="./dev stop && ./dev start --new-agent"
-alias bounce="./dev restart webapp"
-alias dv="./dev"
 alias sourceWorktreeAliases="source $projectPath/.worktree_aliases"
 
 sourceWorktreeAliases
@@ -20,10 +15,6 @@ function k {
   docker run -ti --rm -h test.appiancorp.com -v $projectPath/ae/server/_bin/k/k3lic/k3-linux.lic:/usr/local/appian/ae/server/_bin/k/linux64/k3.lic docker.eng.appianci.net/appian/service-manager bash
 }
 
-function runappian {
-  toRepo && ae
-  devStart "$@"
-}
 function framework-for {                                                                                                        
   testname=$1                                                                                                                   
   for file in $(dirname $(git ls-files *$testname)); do                                                                         

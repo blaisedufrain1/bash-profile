@@ -6,20 +6,6 @@ function registerGitAliases {
   git config --global alias.bro "log --oneline"
 }
 
-
-## Function used to stash incrementally a specified number of commits. 
-#This is effectively a reset that keeps the commits segmented
-function stashBack() {
-  for i in $(eval echo {1..$1})
-  do
-    MESSAGE=$(git log -1 --pretty=%B)
-    echo "stashing commit with message $MESSAGE"
-    git reset HEAD~1
-    git add .
-    git stash push -m "$MESSAGE"
-  done
-}
-
 function get {
   if [[ $# -lt 1 ]];then
     echo "Please specify a remote and branch name" 
@@ -46,7 +32,6 @@ function gitCreated {
   echo "The file $1 was created in this commit\n"
   git bro --reverse -- $1 | head -1
 }
-export -f gitCreated
 
 function changedBy {
   echo "The file $1 was changed in these commits\n"
