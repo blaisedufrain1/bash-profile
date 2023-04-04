@@ -92,7 +92,7 @@ function backport {
   BRANCH_NAME=$(git rev-parse --abbrev-ref HEAD)
   echo $BACKPORT_TREE
   CURRENT_DIR=$(pwd)
-  ae
+  #ae
   if [ -d "../${BACKPORT_TREE}maint" ];then
     COMMIT=$(git rev-parse HEAD)
     cd $(echo ../${BACKPORT_TREE}maint)
@@ -130,6 +130,10 @@ tunnel() {
 
   local dbType=$1
   local port=-1
+  local localPort=3306
+  if [ -z $3 ]; then
+    localPort=$3
+  fi
   if [ $dbType = "mysql" ] || [ $dbType = "maria" ] || [ $dbType = "mariadb" ]; then
     port=3306
   elif [ $dbType = "oracle" ]; then
@@ -144,6 +148,6 @@ tunnel() {
 
   local INSTANCE_ID=`aws ec2 describe-instances --profile developer-eng-prod-access --filter Name=private-ip-address,Values=$(dig +short $2.appianci.net) | jq -r '.Reservations[].Instances[].InstanceId'`
 
-  aws sts get-caller-identity --profile developer-eng-prod-access || aws sso login --profile developer-eng-prod-access && aws ssm start-session  --profile developer-eng-prod-access --target $INSTANCE_ID --document-name AWS-StartPortForwardingSession --parameters "{\"portNumber\":[\"$port\"],\"localPortNumber\":[\"$port\"]}"
+  aws sts get-caller-identity --profile developer-eng-prod-access || aws sso login --profile developer-eng-prod-access && aws ssm start-session  --profile developer-eng-prod-access --target $INSTANCE_ID --document-name AWS-StartPortForwardingSession --parameters "{\"portNumber\":[\"$port\"],\"localPortNumber\":[\"$localPort\"]}"
 }
 

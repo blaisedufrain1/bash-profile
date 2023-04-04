@@ -53,3 +53,7 @@ function pushForCi {
 function clearNotes {
   git notes list | awk -F\  '{print $2}' | xargs git notes remove
 }
+
+function showMe {
+  git log --format=%b $1
+}
