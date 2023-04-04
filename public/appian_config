@@ -50,8 +50,8 @@ function sshci {
 function newTree {
   echo "Creating a new worktree to track the ${1}-maint branch"
   STRIPPED=$(echo $1 | sed 's/\.//g')
-  echo "alias ${STRIPPED}maint=\"cd ~/repo/${STRIPPED}maint/\"" >> $worktreeAliases
-  sourceWorktreeAliases
+  #echo "alias ${STRIPPED}maint=\"cd ~/repo/${STRIPPED}maint/\"" >> $worktreeAliases
+  #sourceWorktreeAliases
   git fetch appian $1-maint
   git worktree add -b $1-maint ../${STRIPPED}maint appian/$1-maint
 }
