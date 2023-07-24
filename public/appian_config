@@ -7,6 +7,7 @@ alias jenk_files="git ls-files -- '*.jenkinsfile' | xargs -n1 basename | awk -F.
 alias toad="/Users/blaise.dufrain/repo/tech-tools/toad-tracker/toad"
 alias darn="./dev stop && ./dev start --new-agent"
 alias sourceWorktreeAliases="source $projectPath/.worktree_aliases"
+alias fixRoute="sudo route add -host ssm.us-east-1.amazonaws.com -interface utun3"
 
 sourceWorktreeAliases
 
@@ -57,7 +58,7 @@ function newTree {
 }
 
 function getRemote {
-  cat ~/.dev_config.json | grep remote_dev_url | cut -d : -f2 | awk  -F\" '{print $2}'
+  cat ~/.dev_config.json | grep remote_dev_ip_address | cut -d : -f2 | awk  -F\" '{print $2}'
 }
 
 function pullRequest {
@@ -151,3 +152,8 @@ tunnel() {
   aws sts get-caller-identity --profile developer-eng-prod-access || aws sso login --profile developer-eng-prod-access && aws ssm start-session  --profile developer-eng-prod-access --target $INSTANCE_ID --document-name AWS-StartPortForwardingSession --parameters "{\"portNumber\":[\"$port\"],\"localPortNumber\":[\"$localPort\"]}"
 }
 
+
+function cci {
+  BRANCH=$(git branch --show-current)
+  open "https://ci.eng.appianci.net/view/blaisedufrain1_${BRANCH}_ae/"
+}

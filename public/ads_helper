@@ -1,5 +1,22 @@
 #!/bin/bash
+function getEc2id {
+  cat ~/.dev_config.json | grep remote_dev_ec2_id | cut -d : -f2 | awk  -F\" '{print $2}'
+}
+
+function adsToken {
+  if [ $# -gt 0 ];then
+    REMOTE_ADDRESS=$1
+    PATH_BASE="/usr/local/appian/ae/conf/"
+  else
+    REMOTE_ADDRESS=$(getEc2id)
+    PATH_BASE="/home/appian/suite/conf/"
+  fi
+  TOKEN=$(</dev/null ssh appian@$REMOTE_ADDRESS "cat ${PATH_BASE}data-server-sec.properties" | awk '{sub(/dataserver.password=/," ")}; $1' | xargs sh -c 'echo "$0"')
+  echo $TOKEN | ads-cli config set-context default --security-token
+}
+
 function adsSchemas {
+  verifyAdsToken;
   cat <<EOF | ads-cli query -f -
   [["~#ref", "Schema"], null, {
    "schemaName": [["~#ref", "schemaName"],null, null],
@@ -9,6 +26,7 @@ EOF
 }
 
 function adsSecurity {
+  verifyAdsToken;
   cat <<EOF | ads-cli query -f -
   [["~#ref", "SecurityPolicy"], null, {
    "uuid": [["~#ref", "uuid"],null,null],
@@ -16,24 +34,15 @@ function adsSecurity {
 
 EOF
 }
-
-function adsToken {
-  if [ $# -gt 0 ];then
-    REMOTE_ADDRESS=$1
-    PATH_BASE="/usr/local/appian/ae/conf/"
-  else
-    REMOTE_ADDRESS=$(getRemote)
-    PATH_BASE="/home/appian/suite/conf/"
+function verifyAdsToken {
+  if [ $(cat ~/.ads-cli.yaml | grep -c token) -eq 0 ];then
+    echo "Please configure an ads-cli security token";
+    return 1;
   fi
-  TOKEN=$(</dev/null ssh appian@$REMOTE_ADDRESS "cat ${PATH_BASE}data-server-sec.properties" | awk '{sub(/dataserver.password=/," ")}; $1' | xargs sh -c 'echo "$0"')
-  echo $TOKEN | ads-cli config set-context default --security-token
 }
 
-
 function adsGet {
-  if [ $(cat ~/.ads-cli.yaml | grep -c token) -eq 0 ];then 
-    adsToken
-  fi 
+  verifyAdsToken;
   FILENAME="/tmp/tempAdsGet.txt"
   ARGSLIMIT=$(( $# - 1 ))
   SEARCH_SPACE="uuid"
@@ -58,6 +67,23 @@ function adsGet {
   ads-cli query -f $FILENAME
 }
 
+function adsCount {
+  if [ $(cat ~/.ads-cli.yaml | grep -c token) -eq 0 ];then
+    adsToken
+  fi
+  FILENAME="/tmp/tempAdsGet.txt"
+  # Clear file
+  echo "" > $FILENAME
+  if [ $# -gt 0 ];then
+    SEARCH_SPACE="$1"
+  fi
+  echo "[[\"~#ref\", \"$1\"], {\"group\": \"*\"}, {" >> $FILENAME
+  echo "\"count\": [[\"~:count\", [\"~#ref\", \"id\"]], null, null]" >> $FILENAME
+  echo "}]" >> $FILENAME
+  cat $FILENAME
+  ads-cli query -f $FILENAME
+}
+
 function adsQuery {
   if [ $(cat .ads-cli.yaml | grep -c token) -eq 0 ];then
     adsToken
@@ -70,22 +96,27 @@ function adsQuery {
   # Add projections
   echo "[[\"~#ref\", \"view_placeholder\"], null, {" >> $FILENAME
   echo "" >> $FILENAME
-  while getopts "v:" opt; do
-  echo $OPTARG
-  case $opt in
-    v)
-    echo "view"
-    sed -i '.txt' 's/view_placeholder/$OPTARG/g' $FILENAME ;;
-    p)
-    echo "projection"
-    echo "\"${OPTARG}\": [[\"~#ref\", \"$OPTARG\"],null, null]," >> $FILENAME
-    ((PROJECTION_COUNT=PROJECTION_COUNT+1)) ;;
-    f) 
-    echo "filter"
-    FILTER=$OPTARG ;;
-  esac
-  shift
+  while getopts v:p: flag 
+  do
+    echo $OPTARG
+    case "${flag}" in
+      v) view=${OPTARG};; 
+      p) projs=${OPTARG};; 
+      fa) filterAttr=${OPTARG};; 
+      fv) filterValue=${OPTARG};; 
+      # v) echo "view"; echo $OPTARG;;
+      # sed -i '.txt' "s/view_placeholder/$OPTARG/g" $FILENAME ;;
+      # p) echo "projection"; echo $OPTARG;;
+      # echo "\"${OPTARG}\": [[\"~#ref\", \"$OPTARG\"],null, null]," >> $FILENAME
+      #((PROJECTION_COUNT=PROJECTION_COUNT+1)) ;;
+      # f) echo "filter"; echo $OPTARG;;
+      # FILTER=$OPTARG ;;
+    esac
   done
+  echo "View: $view"
+  echo "Projections: $projs"
+  echo "Filter Attribute: $filterAttr"
+  echo "Filter Value: $filterValue"
   # Close query
   echo "\"uuid\": [[\"~#ref\", \"uuid\"],null, null]" >> $FILENAME
   echo "" >> $FILENAME
