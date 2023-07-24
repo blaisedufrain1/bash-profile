@@ -41,16 +41,21 @@ function verifyAdsToken {
   fi
 }
 
-function adsGet {
+function setAdsCliTmpFile {
   verifyAdsToken;
   FILENAME="/tmp/tempAdsGet.txt"
+  # Clear file
+  echo "" > $FILENAME
+}
+
+function adsGet {
+  verifyAdsToken;
+  setAdsCliTmpFile;
   ARGSLIMIT=$(( $# - 1 ))
   SEARCH_SPACE="uuid"
   if [ $# -gt 0 ];then
     SEARCH_SPACE="$1"
   fi
-  # Clear file
-  echo "" > $FILENAME
   # Add query schema and uuid attr
   echo "[[\"~#ref\", \"search_space\"], null, {" >> $FILENAME
   # Add projections
@@ -68,12 +73,8 @@ function adsGet {
 }
 
 function adsCount {
-  if [ $(cat ~/.ads-cli.yaml | grep -c token) -eq 0 ];then
-    adsToken
-  fi
-  FILENAME="/tmp/tempAdsGet.txt"
-  # Clear file
-  echo "" > $FILENAME
+  verifyAdsToken;
+  setAdsCliTmpFile;
   if [ $# -gt 0 ];then
     SEARCH_SPACE="$1"
   fi
@@ -85,53 +86,72 @@ function adsCount {
 }
 
 function adsQuery {
-  if [ $(cat .ads-cli.yaml | grep -c token) -eq 0 ];then
-    adsToken
+  verifyAdsToken;
+  setAdsCliTmpFile;
+  SORT_STRING="\"sort\": null";
+  FILTER_STRING="\"filter\": null";
+  LIMIT_STRING="\"limit\": 10000";
+  if [ $# -gt 0 ];then
+    SEARCH_SPACE="$1";
+  else
+    read -p "What view/attribute would you like to query? " SEARCH_SPACE;
   fi
-  FILENAME="/tmp/tempAdsQuery.txt"
-  # Clear file
-  echo "" > $FILENAME
-  FILTER=""
-  PROJECTION_COUNT=1
-  # Add projections
-  echo "[[\"~#ref\", \"view_placeholder\"], null, {" >> $FILENAME
-  echo "" >> $FILENAME
-  while getopts v:p: flag 
+  if [[ -z $SEARCH_SPACE ]]; then
+    SEARCH_SPACE="id"
+  fi
+  read -p "Enter the attributes to query: " projectionString;
+  projectionsArr=($projectionString);
+#  if [[ ${#projectionsArr[@]} -eq 0 ]];then
+#    projectionsArr=("uuid")
+#  fi
+  read -p "Do you want to filter/sort/limit the query(y/n)?" USE_OPTIONS;
+  if [[ $USE_OPTIONS == "y" || $USE_OPTIONS == "Y" ]]; then
+    OPTIONS_STRING="{";
+    USE_OPTIONS=true;
+    read -p "Do you want to apply a filter(y/n)? " USE_FILTER;
+    if [[ $USE_FILTER == "y" || $USE_FILTER == "Y" ]]; then
+      read -p "What is the filter attr? " filterAttr;
+      PS3="Select a filter operator: "
+      select operator in "=" "<>" ">" ">=" "<" "<=" "between" "in" "not in" "is null" "not null" "starts with" "not starts with" "ends with" "not ends with" "includes" "not includes"; do
+        filterOperator="\"$operator\"";
+        break;
+      done
+      read -p "What is the filter value? " filterValue;
+      OPTIONS_STRING+="\"filter\": [ $filterOperator, [\"~#ref\", \"$filterAttr\"], $filterValue ]"
+    else
+      OPTIONS_STRING+="\"filter\": []"
+    fi
+
+    read -p "Do you want to apply a sort(y/n)? " USE_SORT;
+    if [[ $USE_SORT == "y" || $USE_SORT == "Y" ]]; then
+      read -p "What is the sorting attribute? " sortAttr;
+      select direction in "desc" "asc"; do
+        sortDirection=$direction;
+        break;
+      done
+      OPTIONS_STRING+=", \"sort\": [[[\"~#ref\", \"$sortAttr\"], \"$sortDirection\"]]"
+    fi
+    read -p "What is the query limit (Defaults 10,000)? " queryLimit;
+    if [[ -z "$queryLimit" ]]; then
+      queryLimit="10000";
+    fi
+    OPTIONS_STRING+=", \"limit\": $queryLimit}";
+  else
+    USE_OPTIONS=false;
+    OPTIONS_STRING="null"
+  fi
+
+  echo "[[\"~#ref\", \"search_space\"], options_placeholder, {" >> $FILENAME
+  for proj in $projectionsArr
   do
-    echo $OPTARG
-    case "${flag}" in
-      v) view=${OPTARG};; 
-      p) projs=${OPTARG};; 
-      fa) filterAttr=${OPTARG};; 
-      fv) filterValue=${OPTARG};; 
-      # v) echo "view"; echo $OPTARG;;
-      # sed -i '.txt' "s/view_placeholder/$OPTARG/g" $FILENAME ;;
-      # p) echo "projection"; echo $OPTARG;;
-      # echo "\"${OPTARG}\": [[\"~#ref\", \"$OPTARG\"],null, null]," >> $FILENAME
-      #((PROJECTION_COUNT=PROJECTION_COUNT+1)) ;;
-      # f) echo "filter"; echo $OPTARG;;
-      # FILTER=$OPTARG ;;
-    esac
+    echo "\"$proj\": [[\"~#ref\", \"$proj\"],null, null]," >> $FILENAME
   done
-  echo "View: $view"
-  echo "Projections: $projs"
-  echo "Filter Attribute: $filterAttr"
-  echo "Filter Value: $filterValue"
-  # Close query
-  echo "\"uuid\": [[\"~#ref\", \"uuid\"],null, null]" >> $FILENAME
-  echo "" >> $FILENAME
+  echo "\"id\": [[\"~#ref\", \"id\"],null, null]" >> $FILENAME
   echo '}]' >> $FILENAME
-  sed -i '.txt' 's/view_placeholder/uuid/g' $FILENAME
+  sed -i '.txt' "s/search_space/${SEARCH_SPACE}/g" $FILENAME
+  sed -i '.txt' "s/options_placeholder/${OPTIONS_STRING}/g" $FILENAME
   # show query executed
   cat $FILENAME
-  if [ "$FILTER" = "" ]; then
-    echo "unfiltered"
-    echo $FILTER
-    #ads-cli query -f $FILENAME
-  else
-    echo "filtered"
-    echo $FILTER
-    #ads-cli query -f $FILENAME | awk '/$FILTER/{x=NR+$PROJECTION_COUNT}(NR<=x){print}' 
-  fi
+  ads-cli query -f $FILENAME
 }
 
