@@ -17,7 +17,6 @@ case $opt in
     SEARCH_SPACE=${OPTARG}
     ;;
   n) # Lookup the view by viewName
-    echo $OPTARG
     SEARCH_SPACE=$(adsGet View viewName | grep $OPTARG | awk '{print $2;exit}' | sed 's/[",]//g')
     ;;
   A) # Show prompt to specify attributes in the view
@@ -122,7 +121,6 @@ do
 done
 #Remove the trailing comma
 truncate -s -2 $FILENAME
-echo "Searching in:$SEARCH_SPACE"
 printf '\n}]' >> $FILENAME
 sed -i '.txt' "s/search_space/${SEARCH_SPACE#\ }/g" $FILENAME
 sed -i '.txt' "s/options_placeholder/${optionsString}/g" $FILENAME

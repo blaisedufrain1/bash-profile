@@ -157,3 +157,12 @@ function cci {
   BRANCH=$(git branch --show-current)
   open "https://ci.eng.appianci.net/view/blaisedufrain1_${BRANCH}_ae/"
 }
+
+function dev_site_scp() {
+  LOCAL_PATH="$1"
+  HOST_IP=$(dig +short $(echo "$2" | cut -d':' -f1))
+  if [ -z "$HOST_IP" ]; then echo "Unable to resolve address for $2. Check your site name and connectivity"; return 1; fi
+  REMOTE_PATH=$(echo "$2" | cut -d':' -f2)
+
+  aws sts get-caller-identity --profile developer-eng-prod-access || aws sso login --profile developer-eng-prod-access && aws s3 cp --profile developer-eng-prod-access $LOCAL_PATH s3://appian-dev-site-scp-intermediary/$(pwd)/$LOCAL_PATH && aws ssm send-command --profile developer-eng-prod-access --document-name AWS-RunShellScript --parameters commands=["aws s3 cp s3://appian-dev-site-scp-intermediary/$(pwd)/$LOCAL_PATH $REMOTE_PATH"] --targets Key=instanceids,Values=$(aws ec2 describe-instances --profile developer-eng-prod-access --filter Name=private-ip-address,Values=$HOST_IP | jq -r '.Reservations[].Instances[].InstanceId')
+}
