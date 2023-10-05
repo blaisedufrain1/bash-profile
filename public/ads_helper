@@ -1,6 +1,26 @@
 #!/bin/bash
+function setupAdsCli {
+  ADS_STATUS=$(ads-cli health) | awk '{print $2}';
+  echo "$ADS_STATUS"
+  if [[ $ADS_STATUS == "200 OK" ]]; then
+    brew update && brewupgrade ads-cli;
+  else
+    brew tap gitlab-dev/data-layer git@gitlab.appian-stratus.com:appian/dev/homebrew-data-layer.git;
+    brew install ads-cli;
+    brew install jq;
+  fi
+}
+
 function getEc2id {
   cat ~/.dev_config.json | grep remote_dev_ec2_id | cut -d : -f2 | awk  -F\" '{print $2}'
+}
+
+function getAdsViewAttrNames {
+  ads-cli show views $1 --describe | sed '1d;2d;3d;4d;5d;$d' | awk '{print $3}';
+}
+
+function getAdsViewAttrsWithDocs {
+  ads-cli show views $1 --describe | sed '1d;2d;3d;4d;5d;$d' | awk '{gsub(/Type::/,"",$6);print $3"\t"$6}'| column -t;
 }
 
 function adsToken {
@@ -11,7 +31,7 @@ function adsToken {
     REMOTE_ADDRESS=$(getEc2id)
     PATH_BASE="/home/appian/suite/conf/"
   fi
-  TOKEN=$(</dev/null ssh appian@$REMOTE_ADDRESS "cat ${PATH_BASE}data-server-sec.properties" | awk '{sub(/dataserver.password=/," ")}; $1' | xargs sh -c 'echo "$0"')
+  TOKEN=$(</dev/null ssh appian@"$REMOTE_ADDRESS" "cat ${PATH_BASE}data-server-sec.properties" | awk '{sub(/dataserver.password=/," ")}; $1' | xargs sh -c 'echo "$0"')
   echo $TOKEN | ads-cli config set-context default --security-token
 }
 
@@ -34,6 +54,7 @@ function adsSecurity {
 
 EOF
 }
+
 function verifyAdsToken {
   if [ $(cat ~/.ads-cli.yaml | grep -c token) -eq 0 ];then
     echo "Please configure an ads-cli security token";
@@ -88,70 +109,7 @@ function adsCount {
 function adsQuery {
   verifyAdsToken;
   setAdsCliTmpFile;
-  SORT_STRING="\"sort\": null";
-  FILTER_STRING="\"filter\": null";
-  LIMIT_STRING="\"limit\": 10000";
-  if [ $# -gt 0 ];then
-    SEARCH_SPACE="$1";
-  else
-    read -p "What view/attribute would you like to query? " SEARCH_SPACE;
-  fi
-  if [[ -z $SEARCH_SPACE ]]; then
-    SEARCH_SPACE="id"
-  fi
-  read -p "Enter the attributes to query: " projectionString;
-  projectionsArr=($projectionString);
-#  if [[ ${#projectionsArr[@]} -eq 0 ]];then
-#    projectionsArr=("uuid")
-#  fi
-  read -p "Do you want to filter/sort/limit the query(y/n)?" USE_OPTIONS;
-  if [[ $USE_OPTIONS == "y" || $USE_OPTIONS == "Y" ]]; then
-    OPTIONS_STRING="{";
-    USE_OPTIONS=true;
-    read -p "Do you want to apply a filter(y/n)? " USE_FILTER;
-    if [[ $USE_FILTER == "y" || $USE_FILTER == "Y" ]]; then
-      read -p "What is the filter attr? " filterAttr;
-      PS3="Select a filter operator: "
-      select operator in "=" "<>" ">" ">=" "<" "<=" "between" "in" "not in" "is null" "not null" "starts with" "not starts with" "ends with" "not ends with" "includes" "not includes"; do
-        filterOperator="\"$operator\"";
-        break;
-      done
-      read -p "What is the filter value? " filterValue;
-      OPTIONS_STRING+="\"filter\": [ $filterOperator, [\"~#ref\", \"$filterAttr\"], $filterValue ]"
-    else
-      OPTIONS_STRING+="\"filter\": []"
-    fi
-
-    read -p "Do you want to apply a sort(y/n)? " USE_SORT;
-    if [[ $USE_SORT == "y" || $USE_SORT == "Y" ]]; then
-      read -p "What is the sorting attribute? " sortAttr;
-      select direction in "desc" "asc"; do
-        sortDirection=$direction;
-        break;
-      done
-      OPTIONS_STRING+=", \"sort\": [[[\"~#ref\", \"$sortAttr\"], \"$sortDirection\"]]"
-    fi
-    read -p "What is the query limit (Defaults 10,000)? " queryLimit;
-    if [[ -z "$queryLimit" ]]; then
-      queryLimit="10000";
-    fi
-    OPTIONS_STRING+=", \"limit\": $queryLimit}";
-  else
-    USE_OPTIONS=false;
-    OPTIONS_STRING="null"
-  fi
-
-  echo "[[\"~#ref\", \"search_space\"], options_placeholder, {" >> $FILENAME
-  for proj in $projectionsArr
-  do
-    echo "\"$proj\": [[\"~#ref\", \"$proj\"],null, null]," >> $FILENAME
-  done
-  echo "\"id\": [[\"~#ref\", \"id\"],null, null]" >> $FILENAME
-  echo '}]' >> $FILENAME
-  sed -i '.txt' "s/search_space/${SEARCH_SPACE}/g" $FILENAME
-  sed -i '.txt' "s/options_placeholder/${OPTIONS_STRING}/g" $FILENAME
-  # show query executed
-  cat $FILENAME
-  ads-cli query -f $FILENAME
+  currentPath=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
+  sh $currentPath/../queryAds.sh $*
 }
 
