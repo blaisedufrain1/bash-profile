@@ -7,6 +7,8 @@ if [ $(cat ~/.ads-cli.yaml | grep -c token) -eq 0 ];then
   echo "Please configure an ads-cli security token";
   return 1;
 fi
+# Populate a list of attrName to description
+saveAttrTable
 
 SEARCH_SPACE="";
 projectionString="";
@@ -117,7 +119,11 @@ echo "" > $FILENAME;
 echo "[[\"~#ref\", \"search_space\"], options_placeholder, {" >> $FILENAME
 for proj in $projectionsArr
 do
-  echo "\"$proj\": [[\"~#ref\", \"$proj\"],null, null]," >> $FILENAME
+  projectionName=$(lookupAttrNameByUuid $proj)
+  if [ -z "$projectionName" ];then
+    projectionName=$proj
+  fi
+  echo "\"$projectionName\": [[\"~#ref\", \"$proj\"],null, null]," >> $FILENAME
 done
 #Remove the trailing comma
 truncate -s -2 $FILENAME
