@@ -106,6 +106,15 @@ function adsCount {
   ads-cli query -f $FILENAME
 }
 
+function getViewAttrNames {
+   getAdsViewAttrsWithDocs $1 | xargs ads-cli show attributes --describe | awk '{print $5$6}' | head -n -1 | tail -n+2 | sed -e 's/RecordType:://g';
+}
+
+function getAttrName {
+   ads-cli show attributes $* --describe | awk '{print $5$6}' | head -n -1 | tail -n+2 | sed -e 's/RecordType:://g';
+}
+
+
 function adsQuery {
   verifyAdsToken;
   setAdsCliTmpFile;
