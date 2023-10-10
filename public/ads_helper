@@ -1,13 +1,16 @@
 #!/bin/bash
+#
+# Author: Blaise DuFrain
+#
 function setupAdsCli {
-  ADS_STATUS=$(ads-cli health) | awk '{print $2}';
+  ADS_STATUS=$(ads-cli health | awk '{print $2}');
   echo "$ADS_STATUS"
-  if [[ $ADS_STATUS == "200 OK" ]]; then
-    brew update && brewupgrade ads-cli;
+  if [[ $ADS_STATUS == "OK" ]]; then
+    brew update && brew upgrade ads-cli;
   else
-    brew tap gitlab-dev/data-layer git@gitlab.appian-stratus.com:appian/dev/homebrew-data-layer.git;
-    brew install ads-cli;
-    brew install jq;
+   brew tap gitlab-dev/data-layer git@gitlab.appian-stratus.com:appian/dev/homebrew-data-layer.git;
+   brew install ads-cli;
+   brew install jq;
   fi
 }
 

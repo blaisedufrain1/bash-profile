@@ -1,4 +1,7 @@
 #!/bin/bash
+#
+# Author: Blaise DuFrain
+#
 
 currentPath=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
 source "${currentPath}/public/ads_helper"
