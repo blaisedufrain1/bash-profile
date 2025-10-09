@@ -8,6 +8,9 @@ alias toad="/Users/blaise.dufrain/repo/tech-tools/toad-tracker/toad"
 alias darn="./dev stop && ./dev start --new-agent"
 alias sourceWorktreeAliases="source $projectPath/.worktree_aliases"
 alias fixRoute="sudo route add -host ssm.us-east-1.amazonaws.com -interface utun3"
+alias canary="git push -f ci HEAD -o ci.variable=TRIGGER_ALL_JOBS=true"
+alias oppian="gdev alias run open" 
+
 
 sourceWorktreeAliases
 
@@ -44,8 +47,10 @@ function dev_site_scp() {
 }
 
 function sshci {
-  # ssh appian@$1.appianci.net
-  dev_site_ssm $1.appianci.net
+  sso-credentials sites-pre-prod EKSTempClusterAccess
+  update-kubeconfig $1
+  kubectl -n $2 exec appian-webapp-0 -it -- sh
+  #dev_site_ssm $1.appianci.net
 }
 
 function newTree {
@@ -95,7 +100,8 @@ function backport {
   CURRENT_DIR=$(pwd)
   #ae
   if [ -d "../${BACKPORT_TREE}maint" ];then
-    COMMIT=$(git rev-parse HEAD)
+    #COMMIT=$(git rev-parse HEAD)
+    COMMIT=$(git rev-parse HEAD HEAD~1 | awk '{print}' ORS=' ' | awk '{print $1}')
     cd $(echo ../${BACKPORT_TREE}maint)
     pwd
     git fetch appian $1-maint
@@ -147,7 +153,7 @@ tunnel() {
     port=1433
   fi
 
-  local INSTANCE_ID=`aws ec2 describe-instances --profile developer-eng-prod-access --filter Name=private-ip-address,Values=$(dig +short $2.appianci.net) | jq -r '.Reservations[].Instances[].InstanceId'`
+  local INSTANCE_ID=`aws ec2 describe-instances --profile developer-eng-prod-access --filter Name=private-ip-address,Values=$(dig +short $2.appian-sites.net) | jq -r '.Reservations[].Instances[].InstanceId'`
 
   aws sts get-caller-identity --profile developer-eng-prod-access || aws sso login --profile developer-eng-prod-access && aws ssm start-session  --profile developer-eng-prod-access --target $INSTANCE_ID --document-name AWS-StartPortForwardingSession --parameters "{\"portNumber\":[\"$port\"],\"localPortNumber\":[\"$localPort\"]}"
 }
@@ -166,3 +172,45 @@ function dev_site_scp() {
 
   aws sts get-caller-identity --profile developer-eng-prod-access || aws sso login --profile developer-eng-prod-access && aws s3 cp --profile developer-eng-prod-access $LOCAL_PATH s3://appian-dev-site-scp-intermediary/$(pwd)/$LOCAL_PATH && aws ssm send-command --profile developer-eng-prod-access --document-name AWS-RunShellScript --parameters commands=["aws s3 cp s3://appian-dev-site-scp-intermediary/$(pwd)/$LOCAL_PATH $REMOTE_PATH"] --targets Key=instanceids,Values=$(aws ec2 describe-instances --profile developer-eng-prod-access --filter Name=private-ip-address,Values=$HOST_IP | jq -r '.Reservations[].Instances[].InstanceId')
 }
+
+function compileModules {
+  ls -ahpFlG --color=auto appian-libraries/ | awk '{print $8}' | grep "[AZaz-]" | grep -v "ae/" | grep \/ | sed 's/\///g' | xargs -I % ./gradlew :appian-libraries:%:assemble
+}
+
+
+function cgitlab {
+  BRANCH=$(git branch --show-current);
+  open "https://gitlab.appian-stratus.com/appian/dev/ae-staging/-/pipelines?page=1&scope=all&username=blaise.dufrain&ref=$BRANCH"
+}
+
+function get_site_cluster() {
+  maverick_api_key=$(stratus secrets read sonic-performance-start-appian-k8s --field maverick_staging_api_key)
+  maverick_internal_url="https://maverick-internal.appiancloud.com/suite/webapi/sites/$1"
+  echo "Looking up site details from $maverick_internal_url"
+  site_info=$(curl -H "Appian-Api-Key: $maverick_api_key" $maverick_internal_url)
+  echo "site_info=$site_info"
+  cluster=$(echo $site_info | jq -r '.[0] .cluster')
+  echo "Cluster for site id: $1 is $cluster"
+  export CLUSTER_NAME=$cluster
+}
+
+
+function debugCi {
+  source ~/repo/clusters/scripts/sso-credentials
+  sso-credentials sites-pre-prod EKSTempClusterAccess
+  CLUSTER=pre-prod-01_1-29_us-east-1
+  update-kubeconfig $CLUSTER
+  FOUNDSITE=$(kubectl get swg | grep 2230096 | awk '{print $1}')
+  if [ -z "$FOUNDSITE" ]; then
+    CLUSTER=pre-prod-02_1-29_us-east-1
+    FOUNDSITE=$(kubectl get swg | grep 2230096 | awk '{print $1}')
+  fi
+  if [ -z "$FOUNDSITE" ]; then
+    echo "Site with id $1 not found in clusters: pre-prod-01_1-29_us-east-1 or pre-prod-02_1-29_us-east-1"
+  fi
+  update-kubeconfig ${CLUSTER}
+  webapp_java_port=8788
+  kubectl -n $1 port-forward appian-webapp-0 $webapp_java_port:8787
+}
+
+

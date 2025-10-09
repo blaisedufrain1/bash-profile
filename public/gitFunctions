@@ -6,6 +6,8 @@ function registerGitAliases {
   git config --global alias.bro "log --oneline"
 }
 
+alias findInHistory="git log --oneline --reverse --"
+
 function get {
   if [[ $# -lt 1 ]];then
     echo "Please specify a remote and branch name" 
