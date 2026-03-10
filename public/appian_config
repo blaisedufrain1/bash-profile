@@ -6,13 +6,9 @@ alias toProj="cd ~/projects"
 alias jenk_files="git ls-files -- '*.jenkinsfile' | xargs -n1 basename | awk -F. '{print $1}' | sort"
 alias toad="/Users/blaise.dufrain/repo/tech-tools/toad-tracker/toad"
 alias darn="./dev stop && ./dev start --new-agent"
-alias sourceWorktreeAliases="source $projectPath/.worktree_aliases"
 alias fixRoute="sudo route add -host ssm.us-east-1.amazonaws.com -interface utun3"
 alias canary="git push -f ci HEAD -o ci.variable=TRIGGER_ALL_JOBS=true"
 alias oppian="gdev alias run open" 
-
-
-sourceWorktreeAliases
 
 function k {
   ae 

@@ -2,9 +2,9 @@ alias toProj="cd $projectPath"
 alias sshSc2="ssh -i ~/dev-support/Appian-macbook-pro.pem ubuntu@34.235.138.240"
 alias toFuncs="cd $BASH_DIR"
 
-LS_COLORS='rs=0:di=01;34:ln=01;36:mh=00:pi=40;33'
+LS_COLORS='di=01;34:ln=01;36:mh=00:pi=40;33'
 
-alias ll="ls -ahpFlG --color=auto"
+alias ll="ls -AhpsFlG --color=auto"
 alias cl="clear"
 alias pingc="ping -c5"
 alias tf="tail -f"
