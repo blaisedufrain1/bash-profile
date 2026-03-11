@@ -8,7 +8,7 @@ alias toad="/Users/blaise.dufrain/repo/tech-tools/toad-tracker/toad"
 alias darn="./dev stop && ./dev start --new-agent"
 alias fixRoute="sudo route add -host ssm.us-east-1.amazonaws.com -interface utun3"
 alias canary="git push -f ci HEAD -o ci.variable=TRIGGER_ALL_JOBS=true"
-alias oppian="gdev alias run open" 
+alias oppian="gdev open" 
 
 function k {
   ae 
