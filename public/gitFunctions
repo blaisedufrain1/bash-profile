@@ -3,7 +3,7 @@ function registerGitAliases {
   git config --global alias.ci commit
   git config --global alias.br branch
   git config --global alias.co checkout
-  git config --global alias.bro "log --pretty=format:\"%C(yellow)%h %C(green)%<(20,trunc)%ar %C(blue)%<(16,trunc)%an%C(reset)%s\""
+  git config --global alias.bro "log --pretty=format:\"%C(yellow)%h %C(green)%<(20,trunc)%ar %C(cyan)%<(16,trunc)%an%C(reset)%s\""
 }
 
 alias findInHistory="git log --oneline --reverse --"

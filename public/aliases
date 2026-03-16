@@ -2,7 +2,10 @@ alias toProj="cd $projectPath"
 alias sshSc2="ssh -i ~/dev-support/Appian-macbook-pro.pem ubuntu@34.235.138.240"
 alias toFuncs="cd $BASH_DIR"
 
-LS_COLORS='di=01;34:ln=01;36:mh=00:pi=40;33'
+export CLICOLOR=1
+#export LS_COLORS=$LS_COLORS'di=01;36:ln=01;93:mh=00:pi=40;33'
+export LSCOLORS=Gxexcxdxcxegedabagacad
+
 
 alias ll="ls -AhpsFlG --color=auto"
 alias cl="clear"
@@ -30,4 +33,4 @@ MYSQL_DATA_FOLDER=$(pwd)
 alias dsql="docker run --name=mysqldocker -v $MYSQL_DATA_FOLDER/mysql_data:/var/lib/mysql -d -p 63306:3306 -e MYSQL_USER=dev -e MYSQL_PASSWORD=dev123 -e MYSQL_DATABASE=dev mysql/mysql-server:5.7"
 
 alias lipsum="echo 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.' | pbcopy"
-alias funcs="toFuncs"
+

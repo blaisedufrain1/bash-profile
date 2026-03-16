@@ -9,6 +9,12 @@ parse_git_branch() {
     git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/(\1 - '"$CHANGES"')/'
 }
 
+
+#Git Autocomplete 
+#Ensure you have installed git bash completion using homebrew `brew install bash-completion@2`
+#Add the following line to your bash profile
+#[[ -r "/opt/homebrew/etc/profile.d/bash_completion.sh" ]] && . "/opt/homebrew/etc/profile.d/bash_completion.sh"
+
 WHITE="\[\033[0m\]"
 RED="\[\033[31m\]"
 GREEN="\[\033[32m\]"
