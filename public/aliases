@@ -7,7 +7,7 @@ export CLICOLOR=1
 export LSCOLORS=Gxexcxdxcxegedabagacad
 
 
-alias ll="ls -AhpsFlG --color=auto"
+alias ll="ls -AhpFlG --color=auto"
 alias cl="clear"
 alias pingc="ping -c5"
 alias tf="tail -f"

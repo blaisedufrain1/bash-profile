@@ -196,10 +196,10 @@ function debugCi {
   sso-credentials sites-pre-prod EKSTempClusterAccess
   CLUSTER=pre-prod-01_1-29_us-east-1
   update-kubeconfig $CLUSTER
-  FOUNDSITE=$(kubectl get swg | grep 2230096 | awk '{print $1}')
+  FOUNDSITE=$(kubectl get swg | grep $1 | awk '{print $1}')
   if [ -z "$FOUNDSITE" ]; then
     CLUSTER=pre-prod-02_1-29_us-east-1
-    FOUNDSITE=$(kubectl get swg | grep 2230096 | awk '{print $1}')
+    FOUNDSITE=$(kubectl get swg | grep $1 | awk '{print $1}')
   fi
   if [ -z "$FOUNDSITE" ]; then
     echo "Site with id $1 not found in clusters: pre-prod-01_1-29_us-east-1 or pre-prod-02_1-29_us-east-1"
