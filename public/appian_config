@@ -15,22 +15,6 @@ function k {
   docker run -ti --rm -h test.appiancorp.com -v $projectPath/ae/server/_bin/k/k3lic/k3-linux.lic:/usr/local/appian/ae/server/_bin/k/linux64/k3.lic docker.eng.appianci.net/appian/service-manager bash
 }
 
-function framework-for {                                                                                                        
-  testname=$1                                                                                                                   
-  for file in $(dirname $(git ls-files *$testname)); do                                                                         
-    while [ "$file" != "." ]; do                                                                                                
-      if find $file -maxdepth 1 -type f -name '*.jenkinsfile' | grep jenkinsfile; then                                          
-        return                                                                                                                  
-      else                                                                                                                      
-        file=$(dirname $file)                                                                                                   
-      fi                                                                                                                        
-    done                                                                                                                        
-  done                                                                                                                          
-  for i in build/modules/frameworks/*.xml; do                                                                                   
-    ant -s build/build.xml echofileset -q -Dfileset=framework.`basename ${i%*.xml}` | tr "[;:]" "\n" | grep $testname && echo $i
-  done                                                                                                                          
-}
-
 function dev_site_ssm() {
   aws sts get-caller-identity --profile developer-eng-prod-access || aws sso login --profile developer-eng-prod-access && aws ssm start-session --profile developer-eng-prod-access --target $(aws ec2 describe-instances --profile developer-eng-prod-access --filter Name=private-ip-address,Values=$(dig +short $1) | jq -r '.Reservations[].Instances[].InstanceId')
 }

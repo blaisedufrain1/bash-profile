@@ -1,2 +1,3 @@
 /public/appian
+/public/local_config
 !.gitignore

@@ -1,3 +1,0 @@
-function getCommitsTouchingAe {
-  join -j 2 <(git log --first-parent --since=5.years.ago --format='%cd' --date=short -- appian-libraries/ae | cut -d - -f 1 | uniq -c) <(git log --first-parent --since=5.years.ago --format='%cd' --date=short | cut -d - -f 1 | uniq -c) | awk '{ print $1, 100*$2/$3 }'
-}
