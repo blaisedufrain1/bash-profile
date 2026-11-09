@@ -1,6 +1,7 @@
 alias toProj="cd $projectPath"
 alias sshSc2="ssh -i ~/dev-support/Appian-macbook-pro.pem ubuntu@34.235.138.240"
 alias toFuncs="cd $BASH_DIR"
+alias lastPassChrome='open -a "Google Chrome" --args --enable-features=ForceForegroundPriorityForAllTabs'
 
 export CLICOLOR=1
 #export LS_COLORS=$LS_COLORS'di=01;36:ln=01;93:mh=00:pi=40;33'
