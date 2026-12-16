@@ -1,3 +1,4 @@
 /public/appian
 /public/local_config
 !.gitignore
+.DS_Store
