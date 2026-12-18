@@ -7,28 +7,18 @@ export CLICOLOR=1
 #export LS_COLORS=$LS_COLORS'di=01;36:ln=01;93:mh=00:pi=40;33'
 export LSCOLORS=Gxexcxdxcxegedabagacad
 
-
 alias ll="ls -AhpFlG --color=auto"
 alias cl="clear"
 alias pingc="ping -c5"
 alias tf="tail -f"
 alias grep="grep --color"
 
-alias artisan="php artisan"
-alias routes="php artisan route:list"
-
 ## git aliases
 alias nah="git reset HEAD --hard"
-alias wip="git commit -am \"Work In Progress\" && git push origin"
-alias fetch="git fetch --all --tags"
-alias tags="git tags -l | sort -V"
 
 ## docker aliases
 alias dc="docker-compose"
 alias dbash="docker-compose exec workspace bash"
-alias wpbash="dc exec --user wordpress workspace bash"
-alias laradock="docker-compose exec --user laradock workspace bash"
-alias dports="docker ps --format 'table {{.ID}}: {{ .Names }}\t{{ .Ports }}\n'"
 
 MYSQL_DATA_FOLDER=$(pwd)
 alias dsql="docker run --name=mysqldocker -v $MYSQL_DATA_FOLDER/mysql_data:/var/lib/mysql -d -p 63306:3306 -e MYSQL_USER=dev -e MYSQL_PASSWORD=dev123 -e MYSQL_DATABASE=dev mysql/mysql-server:5.7"
