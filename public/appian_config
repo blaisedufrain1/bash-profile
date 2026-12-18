@@ -15,6 +15,36 @@ function k {
   docker run -ti --rm -h test.appiancorp.com -v $projectPath/ae/server/_bin/k/k3lic/k3-linux.lic:/usr/local/appian/ae/server/_bin/k/linux64/k3.lic docker.eng.appianci.net/appian/service-manager bash
 }
 
+function get {
+  if [[ $# -lt 1 ]];then
+    echo "Please specify a remote and branch name" 
+  elif [[ $# -eq 1 ]];then
+    OLDIFS=$IFS
+    IFS=":"
+    read -a strarr <<< "$1"
+    if [[ ${#strarr[*]} -ne 2 ]];then
+      echo "Expected the format fork:branch"
+    else
+      FORK=$(cut -d':' -f1 <<< $1)
+      BRANCH=$(cut -d':' -f2 <<< $1)
+      git fetch git@github.com:${FORK}/ae.git ${BRANCH} && git checkout -b ${BRANCH} FETCH_HEAD
+    fi
+    unset IFS
+  elif [[ $# -eq 2 ]];then
+    git fetch $1 $2 && git checkout -b $2 FETCH_HEAD 
+  else
+    git fetch git@github.com:$1/$2.git $3 && git checkout -b $3 FETCH_HEAD 
+  fi
+}
+
+function pushForCi {
+  TARGET_FORK=git remote -v | awk '/${0}/ {print}' | awk '/push/ {print $2}' | sed -e 's/git@github.com://' | sed -e 's/\/ae.git//'
+  echo "$TARGET_FORK"
+  echo "git remote rename $0 $TARGET_FORK"
+  echo "git push ci $TARGET_FORK/$(git branch --show-current) -f"
+  echo "git remote rename $TARGET_FORK $0"
+}
+
 function dev_site_ssm() {
   aws sts get-caller-identity --profile developer-eng-prod-access || aws sso login --profile developer-eng-prod-access && aws ssm start-session --profile developer-eng-prod-access --target $(aws ec2 describe-instances --profile developer-eng-prod-access --filter Name=private-ip-address,Values=$(dig +short $1) | jq -r '.Reservations[].Instances[].InstanceId')
 }
